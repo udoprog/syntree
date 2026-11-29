@@ -39,6 +39,17 @@ where
         Some(Self { tree, links, id })
     }
 
+    /// Construct a handle from links already looked up for `id`, which must
+    /// not be a gap entry.
+    #[inline]
+    pub(crate) const fn from_links(
+        tree: &'a Tree<T, F>,
+        links: &'a TokenLinks<T, F::Index, F::Pointer>,
+        id: F::Pointer,
+    ) -> Self {
+        Self { tree, links, id }
+    }
+
     /// Access the data associated with the token.
     #[must_use]
     pub fn value(&self) -> T {

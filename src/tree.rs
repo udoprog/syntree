@@ -441,23 +441,6 @@ where
         }
     }
 
-    /// The position at a level before `id`, where `node` is the previous
-    /// interior node at the level if `id` is a token. This is what
-    /// [`Tree::prev_at`] takes to find the element which precedes `id`.
-    pub(crate) fn before(
-        &self,
-        id: Id<F::Pointer>,
-        node: Option<F::Pointer>,
-    ) -> Option<(usize, Option<F::Pointer>)> {
-        match id {
-            Id::Node(n) => {
-                let links = self.node_links(n)?;
-                Some((links.tok_start.get(), links.prev))
-            }
-            Id::Token(t) => Some((t.get(), node)),
-        }
-    }
-
     /// The first interior node at a level.
     pub(crate) fn level_first(&self, parent: Option<F::Pointer>) -> Option<F::Pointer> {
         match parent {

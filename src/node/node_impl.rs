@@ -48,6 +48,16 @@ where
         Some(Self { tree, links, id })
     }
 
+    /// Construct a handle from links already looked up for `id`.
+    #[inline]
+    pub(crate) const fn from_links(
+        tree: &'a Tree<T, F>,
+        links: &'a NodeLinks<T, F::Index, F::Pointer>,
+        id: F::Pointer,
+    ) -> Self {
+        Self { tree, links, id }
+    }
+
     /// Access the data associated with the node.
     ///
     /// # Examples

@@ -2,7 +2,9 @@ use core::fmt;
 use core::iter::FusedIterator;
 
 use crate::flavor::Flavor;
-use crate::node::{Element, Id, Node, NodeOrToken, SkipTokens};
+use crate::links::TokenLinks;
+use crate::node::{Element, Id, Node, NodeOrToken, SkipTokens, Token};
+use crate::pointer::Pointer;
 use crate::tree::Tree;
 
 /// An iterator over the children of a node or the root of a tree, nodes and
@@ -232,6 +234,158 @@ where
     }
 }
 
+/// The outcome of a single step of [`Children`].
+enum Step<'a, T, F>
+where
+    T: Copy,
+    F: Flavor,
+{
+    /// An element to yield.
+    Yield(Element<'a, T, F>),
+    /// A trivia token was stepped over.
+    Skip,
+    /// The iterator is exhausted.
+    End,
+}
+
+impl<'a, T, F> Children<'a, T, F>
+where
+    T: Copy,
+    F: Flavor,
+{
+    /// Step from the front.
+    ///
+    /// This is [`Tree::next_at`], [`Tree::after`], the trivia test and the
+    /// element lookup fused, so each step looks its entry up once.
+    #[inline]
+    fn step_front(&mut self, tree: &'a Tree<T, F>) -> Step<'a, T, F> {
+        let (tok, node) = self.front;
+
+        if let Some(id) = node {
+            let Some(links) = tree.node_links(id) else {
+                return Step::End;
+            };
+
+            if links.tok_start.get() <= tok {
+                let next = Id::Node(id);
+
+                if Some(next) == self.back_last {
+                    return Step::End;
+                }
+
+                self.front = (links.tok_end.get(), links.next);
+                self.front_last = Some(next);
+                return Step::Yield(NodeOrToken::Node(Node::from_links(tree, links, id)));
+            }
+        }
+
+        let tokens = tree.tokens();
+        let mut index = tok;
+
+        let Some(mut links) = tokens.get(index) else {
+            return Step::End;
+        };
+
+        // A gap entry is always directly followed by its token.
+        if links.is_gap() {
+            let Some((n, l)) = index.checked_add(1).and_then(|n| Some((n, tokens.get(n)?))) else {
+                return Step::End;
+            };
+
+            index = n;
+            links = l;
+        }
+
+        if links.parent() != self.parent {
+            return Step::End;
+        }
+
+        let (Some(id), Some(after)) = (F::Pointer::new(index), index.checked_add(1)) else {
+            return Step::End;
+        };
+
+        let next = Id::Token(id);
+
+        if Some(next) == self.back_last {
+            return Step::End;
+        }
+
+        self.front = (after, node);
+        self.front_last = Some(next);
+
+        if !self.trivia && links.is_trivia() {
+            return Step::Skip;
+        }
+
+        Step::Yield(NodeOrToken::Token(Token::from_links(tree, links, id)))
+    }
+
+    /// Step from the back, the mirror of [`Children::step_front`] fusing
+    /// [`Tree::prev_at`] with the position before the element.
+    #[inline]
+    fn step_back(&mut self, tree: &'a Tree<T, F>) -> Step<'a, T, F> {
+        let (mut tok, node) = self.back;
+        let tokens = tree.tokens();
+
+        // A position right after a gap entry is the same as the one before it,
+        // since nothing is ever placed between a gap and its token.
+        if let Some(index) = tok.checked_sub(1) {
+            if tokens.get(index).is_some_and(TokenLinks::is_gap) {
+                tok = index;
+            }
+        }
+
+        if let Some(id) = node {
+            let Some(links) = tree.node_links(id) else {
+                return Step::End;
+            };
+
+            if links.tok_end.get() >= tok {
+                let prev = Id::Node(id);
+
+                if Some(prev) == self.front_last {
+                    return Step::End;
+                }
+
+                self.back = (links.tok_start.get(), links.prev);
+                self.back_last = Some(prev);
+                return Step::Yield(NodeOrToken::Node(Node::from_links(tree, links, id)));
+            }
+        }
+
+        let Some(index) = tok.checked_sub(1) else {
+            return Step::End;
+        };
+
+        let Some(links) = tokens.get(index) else {
+            return Step::End;
+        };
+
+        if links.is_gap() || links.parent() != self.parent {
+            return Step::End;
+        }
+
+        let Some(id) = F::Pointer::new(index) else {
+            return Step::End;
+        };
+
+        let prev = Id::Token(id);
+
+        if Some(prev) == self.front_last {
+            return Step::End;
+        }
+
+        self.back = (index, node);
+        self.back_last = Some(prev);
+
+        if !self.trivia && links.is_trivia() {
+            return Step::Skip;
+        }
+
+        Step::Yield(NodeOrToken::Token(Token::from_links(tree, links, id)))
+    }
+}
+
 impl<'a, T, F> Iterator for Children<'a, T, F>
 where
     T: Copy,
@@ -239,22 +393,19 @@ where
 {
     type Item = Element<'a, T, F>;
 
+    #[inline]
     fn next(&mut self) -> Option<Self::Item> {
         let tree = self.tree?;
 
-        loop {
-            let Some(id) = self.peek_front() else {
-                self.done = true;
-                return None;
-            };
-
-            self.front = tree.after(id, self.front.1)?;
-            self.front_last = Some(id);
-
-            if self.trivia || !tree.is_trivia(id) {
-                return tree.element(id);
+        while !self.done {
+            match self.step_front(tree) {
+                Step::Yield(element) => return Some(element),
+                Step::Skip => {}
+                Step::End => self.done = true,
             }
         }
+
+        None
     }
 
     #[inline]
@@ -273,22 +424,19 @@ where
     T: Copy,
     F: Flavor,
 {
+    #[inline]
     fn next_back(&mut self) -> Option<Self::Item> {
         let tree = self.tree?;
 
-        loop {
-            let Some(id) = self.peek_back() else {
-                self.done = true;
-                return None;
-            };
-
-            self.back = tree.before(id, self.back.1)?;
-            self.back_last = Some(id);
-
-            if self.trivia || !tree.is_trivia(id) {
-                return tree.element(id);
+        while !self.done {
+            match self.step_back(tree) {
+                Step::Yield(element) => return Some(element),
+                Step::Skip => {}
+                Step::End => self.done = true,
             }
         }
+
+        None
     }
 }
 
