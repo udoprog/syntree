@@ -344,18 +344,6 @@ where
         self.token_start(self.tokens.len())
     }
 
-    /// The span of an element.
-    pub(crate) fn span_of(&self, id: Id<F::Pointer>) -> Option<Span<F::Index>> {
-        match id {
-            Id::Node(id) => Some(self.node_links(id)?.span),
-            Id::Token(id) => {
-                let index = id.get();
-                let links = self.tokens.get(index)?;
-                Some(Span::new(self.token_start(index), links.end))
-            }
-        }
-    }
-
     /// The element at a level which follows the position before token entry
     /// `tok`, where `node` is the next interior node at the level, if any.
     ///

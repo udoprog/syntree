@@ -997,6 +997,24 @@ where
         let tok_start = F::Pointer::new(tok).ok_or(Error::Overflow)?;
         let tok_end = F::Pointer::new(tokens).ok_or(Error::Overflow)?;
 
+        // Each node consulted is looked up once: the parent for the ends of
+        // its chain of interior children, the node before the checkpoint, and
+        // the first and last wrapped interior nodes.
+        let (level_first, level_last) = match parent {
+            Some(id) => {
+                let links = self
+                    .tree
+                    .node_links(id)
+                    .ok_or_else(|| Error::MissingNode(id.get()))?;
+
+                (links.first, links.last)
+            }
+            None => {
+                let (first, last) = self.tree.links_mut();
+                (*first, *last)
+            }
+        };
+
         // The first interior node to wrap. A checkpoint whose position was
         // since wrapped by another `close_at` is stale: its interior sibling
         // has a new parent, or the interior node now at its position starts
@@ -1014,42 +1032,43 @@ where
 
                 links.next
             }
-            None => self.tree.level_first(parent),
+            None => level_first,
         };
 
-        if let Some(id) = first {
-            let links = self
-                .tree
-                .node_links(id)
-                .ok_or_else(|| Error::MissingNode(id.get()))?;
-
-            if links.tok_start.get() < tok {
-                return Err(Error::CloseAtError);
-            }
-        }
-
-        let level_last = match parent {
+        // The token position and span start of the first wrapped interior node.
+        let first_start = match first {
             Some(id) => {
-                self.tree
+                let links = self
+                    .tree
                     .node_links(id)
-                    .ok_or_else(|| Error::MissingNode(id.get()))?
-                    .last
+                    .ok_or_else(|| Error::MissingNode(id.get()))?;
+
+                let start = links.tok_start.get();
+
+                if start < tok {
+                    return Err(Error::CloseAtError);
+                }
+
+                Some((start, links.span.start))
             }
-            None => *self.tree.links_mut().1,
+            None => None,
         };
 
         // The span of what is wrapped, from the first wrapped element to the
         // last. Nothing is wrapped if no token or interior node was added at
-        // this level since the checkpoint.
+        // this level since the checkpoint. This is the merge of
+        // `Tree::next_at` and `Tree::prev_at` with the spans of what they
+        // find, reusing the links already read.
         let wrapped = if first.is_some() || tok < tokens {
-            let first = self.tree.next_at(parent, tok, first);
-            let last = self.tree.prev_at(parent, tokens, level_last);
+            let start = match first_start {
+                Some((start, span_start)) if start <= tok => Some(span_start),
+                _ => self.token_start_at(parent, tok),
+            };
 
-            match (
-                first.and_then(|id| self.tree.span_of(id)),
-                last.and_then(|id| self.tree.span_of(id)),
-            ) {
-                (Some(a), Some(b)) => Some(Span::new(a.start, b.end)),
+            let end = self.wrapped_end(parent, tokens, level_last);
+
+            match (start, end) {
+                (Some(start), Some(end)) => Some(Span::new(start, end)),
                 _ => return Err(Error::MissingNode(tok)),
             }
         } else {
@@ -1065,9 +1084,11 @@ where
         // Re-parent the wrapped interior nodes, and the wrapped tokens in the
         // gaps between them. Tokens inside wrapped interior nodes keep their
         // parents, so each node's token range is skipped in one step to keep
-        // this linear in the number of direct children.
+        // this linear in the number of direct children. The first wrapped node
+        // also loses its previous sibling.
         let mut cur = first;
         let mut pos = tok;
+        let mut is_first = true;
 
         while let Some(id) = cur {
             let links = self
@@ -1075,6 +1096,12 @@ where
                 .node_links_mut(id)
                 .ok_or_else(|| Error::MissingNode(id.get()))?;
             links.parent = Some(new_id);
+
+            if is_first {
+                links.prev = None;
+                is_first = false;
+            }
+
             cur = links.next;
             let (start, end) = (links.tok_start.get(), links.tok_end.get());
 
@@ -1084,44 +1111,42 @@ where
 
         self.reparent_tokens(pos, tokens, parent, new_id);
 
-        if let Some(links) = first.and_then(|id| self.tree.node_links_mut(id)) {
-            links.prev = None;
-        }
-
         // The wrapper takes everything from the checkpoint onwards, so it is
         // always the last interior node at its level.
-        match before.and_then(|id| self.tree.node_links_mut(id)) {
-            Some(links) => {
-                links.next = Some(new_id);
-            }
-            None => {
-                let level = match parent {
-                    Some(id) => self.tree.node_links_mut(id).map(|links| &mut links.first),
-                    None => Some(self.tree.links_mut().0),
-                };
-
-                if let Some(level_first) = level {
-                    *level_first = Some(new_id);
-                }
-            }
-        }
-
-        let level = match parent {
-            Some(id) => self.tree.node_links_mut(id).map(|links| &mut links.last),
-            None => Some(self.tree.links_mut().1),
-        };
-
-        if let Some(level_last) = level {
-            *level_last = Some(new_id);
+        if let Some(links) = before.and_then(|id| self.tree.node_links_mut(id)) {
+            links.next = Some(new_id);
         }
 
         // An explicit span, or an empty wrapper, may reach outside of what
         // the enclosing node and the tree already cover.
-        if span.is_some() || wrapped.is_none() {
-            if let Some(links) = parent.and_then(|id| self.tree.node_links_mut(id)) {
-                links.span = links.span.join(&node_span);
-            }
+        let join = span.is_some() || wrapped.is_none();
 
+        match parent {
+            Some(id) => {
+                if let Some(links) = self.tree.node_links_mut(id) {
+                    if before.is_none() {
+                        links.first = Some(new_id);
+                    }
+
+                    links.last = Some(new_id);
+
+                    if join {
+                        links.span = links.span.join(&node_span);
+                    }
+                }
+            }
+            None => {
+                let (level_first, level_last) = self.tree.links_mut();
+
+                if before.is_none() {
+                    *level_first = Some(new_id);
+                }
+
+                *level_last = Some(new_id);
+            }
+        }
+
+        if join {
             self.join_tree_span(&node_span);
         }
 
@@ -1243,6 +1268,67 @@ where
 
         self.join_tree_span(&span);
         Ok(new)
+    }
+
+    /// The start of the token at level `parent` which follows the position
+    /// before token entry `tok`, as `Tree::next_at` finds it when no interior
+    /// node comes first. `None` if there is no such token at the level.
+    fn token_start_at(&self, parent: Option<F::Pointer>, tok: usize) -> Option<F::Index> {
+        let tokens = self.tree.tokens();
+        let mut links = tokens.get(tok)?;
+        let mut start = None;
+
+        // A gap entry is always directly followed by its token, and ends
+        // where that token starts.
+        if links.is_gap() {
+            start = Some(links.end);
+            links = tokens.get(tok.checked_add(1)?)?;
+        }
+
+        if links.parent() != parent {
+            return None;
+        }
+
+        Some(match start {
+            Some(start) => start,
+            None => self.tree.token_start(tok),
+        })
+    }
+
+    /// The end of the element at level `parent` which precedes the position
+    /// before token entry `tok`, where `last` is the last interior node at the
+    /// level. Mirrors `Tree::prev_at` followed by `Tree::span_of`.
+    fn wrapped_end(
+        &self,
+        parent: Option<F::Pointer>,
+        tok: usize,
+        last: Option<F::Pointer>,
+    ) -> Option<F::Index> {
+        let tokens = self.tree.tokens();
+        let mut tok = tok;
+
+        // A position right after a gap entry is the same as the one before it.
+        if let Some(index) = tok.checked_sub(1) {
+            if tokens.get(index).is_some_and(|links| links.is_gap()) {
+                tok = index;
+            }
+        }
+
+        if let Some(id) = last {
+            let links = self.tree.node_links(id)?;
+
+            if links.tok_end.get() >= tok {
+                return Some(links.span.end);
+            }
+        }
+
+        let links = tokens.get(tok.checked_sub(1)?)?;
+
+        if links.is_gap() || links.parent() != parent {
+            return None;
+        }
+
+        Some(links.end)
     }
 
     /// Move the tokens in `start..end` which belong to `from` to `to`. An
