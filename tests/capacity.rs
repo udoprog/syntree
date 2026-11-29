@@ -64,3 +64,24 @@ fn empty_index_oversized_hint() -> Result<(), Error> {
     assert_eq!(tree.build()?.len(), 1);
     Ok(())
 }
+
+#[test]
+fn reserve_checkpoints() -> Result<(), Error> {
+    let mut tree = Builder::new();
+    tree.reserve_checkpoints(16)?;
+
+    let c = tree.checkpoint()?;
+    tree.token("token", 1)?;
+    tree.close_at(c, "wrapper")?;
+    assert_eq!(tree.build()?.len(), 2);
+    Ok(())
+}
+
+#[test]
+fn reserve_checkpoints_empty_index() -> Result<(), Error> {
+    let mut tree = Builder::<_, FlavorEmpty>::new_with();
+    tree.reserve_checkpoints(usize::MAX)?;
+    tree.token("token", Empty)?;
+    assert_eq!(tree.build()?.len(), 1);
+    Ok(())
+}

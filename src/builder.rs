@@ -281,6 +281,34 @@ where
         self.tree.reserve(nodes, tokens)
     }
 
+    /// Reserve room for at least `additional` more checkpoints.
+    ///
+    /// Checkpoints are stored in the builder, so a parser which knows roughly
+    /// how many it will take can size that storage up front instead of growing
+    /// it.
+    ///
+    /// Errors with [`Error::Flavor`] if the flavor's storage can't hold that
+    /// many more checkpoints.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let mut tree = syntree::Builder::new();
+    /// tree.reserve_checkpoints(2)?;
+    ///
+    /// let c = tree.checkpoint()?;
+    /// tree.token("token", 5)?;
+    /// tree.close_at(c, "wrapper")?;
+    ///
+    /// let tree = tree.build()?;
+    /// assert_eq!(tree.len(), 2);
+    /// # Ok::<_, Box<dyn core::error::Error>>(())
+    /// ```
+    pub fn reserve_checkpoints(&mut self, additional: usize) -> Result<(), Error<F::Error>> {
+        self.checkpoints.reserve(additional)?;
+        Ok(())
+    }
+
     /// Get a reference to the current cursor position of the syntax tree.
     ///
     /// The cursor position is the position in which it's been advanced so far

@@ -25,3 +25,8 @@ harness = false
 name = "checkpoints"
 path = "checkpoints.rs"
 harness = false
+
+[[bench]]
+name = "evalite_like"
+path = "evalite_like.rs"
+harness = false
