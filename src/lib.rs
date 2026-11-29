@@ -17,7 +17,7 @@
 //! Add `syntree` to your crate:
 //!
 //! ```toml
-//! syntree = "0.20.2"
+//! syntree = "0.20.3"
 //! ```
 //!
 //! If you want a complete sample for how `syntree` can be used for parsing, see
