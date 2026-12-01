@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795913463257,
+  "lastUpdate": 1796151610268,
   "repoUrl": "https://github.com/udoprog/syntree",
   "entries": {
     "Benchmark": [
@@ -30857,6 +30857,414 @@ window.BENCHMARK_DATA = {
             "name": "evalite_like/walk",
             "value": 4489,
             "range": "± 33",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "udoprog@tedro.se",
+            "name": "John-John Tedro",
+            "username": "udoprog"
+          },
+          "committer": {
+            "email": "udoprog@tedro.se",
+            "name": "John-John Tedro",
+            "username": "udoprog"
+          },
+          "distinct": true,
+          "id": "5fbd3c0409125f3298fa9e987ae03be68e104b95",
+          "message": "Fix lints",
+          "timestamp": "2026-12-01T19:48:01+01:00",
+          "tree_id": "8650d7e86b48ef766e061a8724ee2bb0b4c7c597",
+          "url": "https://github.com/udoprog/syntree/commit/5fbd3c0409125f3298fa9e987ae03be68e104b95"
+        },
+        "date": 1796151609802,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "capacity/new/1000",
+            "value": 3926,
+            "range": "± 236",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "capacity/with_capacities/1000",
+            "value": 3722,
+            "range": "± 96",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "capacity/new/100000",
+            "value": 367859,
+            "range": "± 7056",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "capacity/with_capacities/100000",
+            "value": 358046,
+            "range": "± 2880",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "checkpoints/expressions/16",
+            "value": 3714,
+            "range": "± 21",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "checkpoints/expressions/256",
+            "value": 51581,
+            "range": "± 143",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "checkpoints/expressions/4096",
+            "value": 801901,
+            "range": "± 3936",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-u32/1024",
+            "value": 5648,
+            "range": "± 106",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-usize/1024",
+            "value": 4954,
+            "range": "± 31",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-empty/1024",
+            "value": 2230,
+            "range": "± 12",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/rowan/1024",
+            "value": 21354,
+            "range": "± 392",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-u32/2048",
+            "value": 11092,
+            "range": "± 203",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-usize/2048",
+            "value": 9746,
+            "range": "± 175",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-empty/2048",
+            "value": 4004,
+            "range": "± 40",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/rowan/2048",
+            "value": 38633,
+            "range": "± 343",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-u32/4096",
+            "value": 21760,
+            "range": "± 42",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-usize/4096",
+            "value": 18966,
+            "range": "± 144",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-empty/4096",
+            "value": 7722,
+            "range": "± 93",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/rowan/4096",
+            "value": 74181,
+            "range": "± 642",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-u32/8192",
+            "value": 43115,
+            "range": "± 119",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-usize/8192",
+            "value": 37700,
+            "range": "± 250",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-empty/8192",
+            "value": 15164,
+            "range": "± 189",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/rowan/8192",
+            "value": 142513,
+            "range": "± 1565",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-u32/16384",
+            "value": 85992,
+            "range": "± 8789",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-usize/16384",
+            "value": 74855,
+            "range": "± 533",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/syntree-empty/16384",
+            "value": 29707,
+            "range": "± 322",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "building/rowan/16384",
+            "value": 285327,
+            "range": "± 1047",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-usize/1024",
+            "value": 3442,
+            "range": "± 77",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-u16/1024",
+            "value": 3846,
+            "range": "± 5",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-usize/1024",
+            "value": 3462,
+            "range": "± 5",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/rowan/1024",
+            "value": 27670,
+            "range": "± 890",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-usize/2048",
+            "value": 6809,
+            "range": "± 31",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-u16/2048",
+            "value": 7628,
+            "range": "± 9",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-usize/2048",
+            "value": 6847,
+            "range": "± 124",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/rowan/2048",
+            "value": 53518,
+            "range": "± 1863",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-usize/4096",
+            "value": 13602,
+            "range": "± 130",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-u16/4096",
+            "value": 15235,
+            "range": "± 42",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-usize/4096",
+            "value": 13695,
+            "range": "± 36",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/rowan/4096",
+            "value": 106334,
+            "range": "± 2091",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-usize/8192",
+            "value": 27050,
+            "range": "± 266",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-u16/8192",
+            "value": 30414,
+            "range": "± 70",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-usize/8192",
+            "value": 27368,
+            "range": "± 48",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/rowan/8192",
+            "value": 212747,
+            "range": "± 4264",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-usize/16384",
+            "value": 54209,
+            "range": "± 307",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-u32-u16/16384",
+            "value": 60796,
+            "range": "± 125",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/syntree-usize/16384",
+            "value": 59397,
+            "range": "± 115",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_full/rowan/16384",
+            "value": 422294,
+            "range": "± 12310",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-u32/1024",
+            "value": 3803,
+            "range": "± 49",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-usize/1024",
+            "value": 3440,
+            "range": "± 11",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/rowan/1024",
+            "value": 13435,
+            "range": "± 112",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-u32/2048",
+            "value": 7541,
+            "range": "± 96",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-usize/2048",
+            "value": 6807,
+            "range": "± 44",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/rowan/2048",
+            "value": 27483,
+            "range": "± 469",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-u32/4096",
+            "value": 15058,
+            "range": "± 182",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-usize/4096",
+            "value": 13587,
+            "range": "± 65",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/rowan/4096",
+            "value": 54133,
+            "range": "± 1077",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-u32/8192",
+            "value": 30341,
+            "range": "± 492",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-usize/8192",
+            "value": 27256,
+            "range": "± 522",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/rowan/8192",
+            "value": 107627,
+            "range": "± 6219",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-u32/16384",
+            "value": 60158,
+            "range": "± 876",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/syntree-usize/16384",
+            "value": 59154,
+            "range": "± 495",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "children_nodes_only/rowan/16384",
+            "value": 215074,
+            "range": "± 5379",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "evalite_like/build",
+            "value": 9569,
+            "range": "± 52",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "evalite_like/walk",
+            "value": 3052,
+            "range": "± 20",
             "unit": "ns/iter"
           }
         ]
